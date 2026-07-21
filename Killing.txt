@@ -80,6 +80,78 @@ end)
 
 local Wild_Wizard = dropdown:Add("Wild Wizard")
 local Powerful_Monster = dropdown:Add("Mighty Monster")
+---------------------------------------
+--- [ ميزة Pack Spam الشاملة: أزرار + اختصارات ]
+---------------------------------------
+
+-- دالة التبديل التلقائي بين الحيوانات
+local function equipPetGroup(petName)
+    local petsFolder = game.Players.LocalPlayer:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    -- 1. تفريغ جميع الحيوانات المجهزة حالياً
+    for _, folder in pairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("unequipPet", pet)
+            end
+        end
+    end
+    task.wait(0.15)
+
+    -- 2. البحث عن الحيوانات المطلوبة وتجهيزها (حتى 8 حيوانات)
+    local petsToEquip = {}
+    local uniqueFolder = petsFolder:FindFirstChild("Unique")
+    if uniqueFolder then
+        for _, pet in pairs(uniqueFolder:GetChildren()) do
+            if pet.Name == petName then
+                table.insert(petsToEquip, pet)
+            end
+        end
+    end
+
+    local maxPets = 8
+    local equippedCount = math.min(#petsToEquip, maxPets)
+
+    for i = 1, equippedCount do
+        game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("equipPet", petsToEquip[i])
+        task.wait(0.05)
+    end
+end
+
+-- [1] أزرار داخل القائمة (Boutons)
+Killer:AddButton("Equip Wild Wizard (Damage)", function()
+    equipPetGroup("Wild Wizard")
+end)
+
+Killer:AddButton("Equip Mighty Monster (Health)", function()
+    equipPetGroup("Mighty Monster")
+end)
+
+-- [2] اختصارات الكيبورد للسلسة والسريعة أثناء الفايت (Keybinds)
+local UserInputService = game:GetService("UserInputService")
+local isSwapping = false
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if isSwapping then return end
+
+    -- اضغط Z لتجهيز مجموعة الدمج Wild Wizard
+    if input.KeyCode == Enum.KeyCode.Z then
+        isSwapping = true
+        equipPetGroup("Wild Wizard")
+        task.wait(0.3)
+        isSwapping = false
+
+    -- اضغط X لتجهيز مجموعة الصحة Mighty Monster
+    elseif input.KeyCode == Enum.KeyCode.X then
+        isSwapping = true
+        equipPetGroup("Mighty Monster")
+        task.wait(0.3)
+        isSwapping = false
+    end
+end)
+---------------------------------------
 
 
 Killer:AddSwitch("Auto Good Karma", function(bool)
