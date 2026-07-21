@@ -79,27 +79,28 @@ local dropdown = Killer:AddDropdown("Select Pet", function(text)
 end)
 
 local Wild_Wizard = dropdown:Add("Wild Wizard")
-local Powerful_Monster = dropdown:Add("Mighty Monster")
+local Powerful_Monster = dropdown:Add("Mighty Monster") 
 ---------------------------------------
---- [ ميزة Pack Spam الشاملة: أزرار + اختصارات ]
+--- [ميزة Pack Spam Fight]
 ---------------------------------------
 
--- دالة التبديل التلقائي بين الحيوانات
-local function equipPetGroup(petName)
+local packSpamActive = false
+
+local function swapPetTo(petName)
     local petsFolder = game.Players.LocalPlayer:FindFirstChild("petsFolder")
     if not petsFolder then return end
 
-    -- 1. تفريغ جميع الحيوانات المجهزة حالياً
+    local re = game:GetService("ReplicatedStorage"):FindFirstChild("rEvents")
+    if not re or not re:FindFirstChild("equipPetEvent") then return end
+
     for _, folder in pairs(petsFolder:GetChildren()) do
         if folder:IsA("Folder") then
             for _, pet in pairs(folder:GetChildren()) do
-                game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("unequipPet", pet)
+                re.equipPetEvent:FireServer("unequipPet", pet)
             end
         end
     end
-    task.wait(0.15)
 
-    -- 2. البحث عن الحيوانات المطلوبة وتجهيزها (حتى 8 حيوانات)
     local petsToEquip = {}
     local uniqueFolder = petsFolder:FindFirstChild("Unique")
     if uniqueFolder then
@@ -114,44 +115,29 @@ local function equipPetGroup(petName)
     local equippedCount = math.min(#petsToEquip, maxPets)
 
     for i = 1, equippedCount do
-        game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("equipPet", petsToEquip[i])
-        task.wait(0.05)
+        re.equipPetEvent:FireServer("equipPet", petsToEquip[i])
     end
 end
 
--- [1] أزرار داخل القائمة (Boutons)
-Killer:AddButton("Equip Wild Wizard (Damage)", function()
-    equipPetGroup("Wild Wizard")
-end)
+Killer:AddSwitch("Pack Spam Fight", function(state)
+    packSpamActive = state
 
-Killer:AddButton("Equip Mighty Monster (Health)", function()
-    equipPetGroup("Mighty Monster")
-end)
+    if packSpamActive then
+        task.spawn(function()
+            while packSpamActive do
+                swapPetTo("Wild Wizard")
+                task.wait(0.1)
 
--- [2] اختصارات الكيبورد للسلسة والسريعة أثناء الفايت (Keybinds)
-local UserInputService = game:GetService("UserInputService")
-local isSwapping = false
+                if not packSpamActive then break end
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if isSwapping then return end
-
-    -- اضغط Z لتجهيز مجموعة الدمج Wild Wizard
-    if input.KeyCode == Enum.KeyCode.Z then
-        isSwapping = true
-        equipPetGroup("Wild Wizard")
-        task.wait(0.3)
-        isSwapping = false
-
-    -- اضغط X لتجهيز مجموعة الصحة Mighty Monster
-    elseif input.KeyCode == Enum.KeyCode.X then
-        isSwapping = true
-        equipPetGroup("Mighty Monster")
-        task.wait(0.3)
-        isSwapping = false
+                swapPetTo("Mighty Monster")
+                task.wait(0.1)
+            end
+        end)
     end
 end)
----------------------------------------
+
+
 
 
 Killer:AddSwitch("Auto Good Karma", function(bool)
